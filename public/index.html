@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3f6fb; color: #1f2937; }
+    main { max-width: 900px; margin: 40px auto; padding: 24px; }
+    h1 { margin-bottom: 8px; color: #174a7e; }
+    .muted { color: #64748b; margin-top: 0; }
+    .panel { background: white; padding: 22px; border-radius: 12px; box-shadow: 0 4px 18px #0f172a12; margin-top: 20px; }
+    form { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; }
+    input, button { padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 14px; }
+    button { border: 0; background: #1769aa; color: white; cursor: pointer; }
+    button.delete { background: #b42318; padding: 7px 10px; }
+    button:hover { opacity: .9; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; }
+    th { color: #475569; background: #f8fafc; }
+    #message { min-height: 20px; color: #1769aa; }
+    @media (max-width: 700px) { form { grid-template-columns: 1fr; } main { margin: 10px auto; padding: 14px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Student Management</h1>
+    <p class="muted">A beginner project for demonstrating a GitHub Actions CI pipeline.</p>
+    <section class="panel">
+      <h2>Add a student</h2>
+      <form id="student-form">
+        <input name="name" placeholder="Student name" required>
+        <input name="rollNo" placeholder="Roll number" required>
+        <input name="course" placeholder="Course" required>
+        <button type="submit">Add Student</button>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+    <section class="panel">
+      <h2>Student records</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Roll No.</th><th>Course</th><th>Action</th></tr></thead>
+          <tbody id="students-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('student-form');
+    const body = document.getElementById('students-body');
+    const message = document.getElementById('message');
+
+    async function loadStudents() {
+      const response = await fetch('/api/students');
+      const students = await response.json();
+      body.replaceChildren();
+
+      students.forEach((student) => {
+        const row = document.createElement('tr');
+        [student.id, student.name, student.rollNo, student.course].forEach((value) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        const actionCell = document.createElement('td');
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'delete';
+        deleteButton.textContent = 'Delete';
+        deleteButton.addEventListener('click', async () => {
+          await fetch(`/api/students/${student.id}`, { method: 'DELETE' });
+          await loadStudents();
+        });
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
+        body.appendChild(row);
+      });
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const student = Object.fromEntries(new FormData(form).entries());
+      const response = await fetch('/api/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(student)
+      });
+      const result = await response.json();
+      message.textContent = response.ok ? 'Student added successfully.' : result.message;
+      if (response.ok) {
+        form.reset();
+        await loadStudents();
+      }
+    });
+
+    loadStudents().catch(() => {
+      message.textContent = 'Could not load students. Check that the server is running.';
+    });
+  </script>
+</body>
+</html>
