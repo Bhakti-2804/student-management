@@ -20,5 +20,3 @@ function removeStudent(students, id) {
 }
 
 module.exports = { addStudent, removeStudent };
-
-const = ;
